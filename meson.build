@@ -25,7 +25,11 @@ opts.add_cmake_defines(
 reproc_proj = cmake.subproject('reproc', options: opts)
 reproc_dep = reproc_proj.dependency('reproc++')
 
+spinnercpp = declare_dependency(
+  include_directories: include_directories('third_party/spinnercpp'),
+)
 json = dependency('nlohmann_json', required: true)
+catch2 = dependency('catch2-with-main', required: true)
 
 subdir('src')
 subdir('tests')
@@ -37,10 +41,9 @@ if get_option('buildtype') == 'debugoptimized'
   elif host_machine.system() == 'darwin'
     sanitize_opts = ['b_sanitize=address,undefined']
   endif
-  catch2 = dependency('catch2-with-main', required: true)
 endif
 
-base_deps = [reproc_dep, json]
+base_deps = [reproc_dep, json, spinnercpp]
 if host_machine.system() == 'windows'
   base_deps += meson.get_compiler('cpp').find_library('psapi', required: true)
 endif

@@ -12,30 +12,30 @@
 int main(int argc, char *argv[]) {
     Config config;
     try {
-        ScanCommandFlagsRes result = scanCommandFlags(std::span(argv, argc));
-        if (result.exit) {
+        ScanCommandFlagsRes scanResult =
+            scanCommandFlags(std::span(argv, argc));
+        if (scanResult.exit) {
             return EXIT_SUCCESS;
         }
 
-        if (result.configFile) {
-            config.configFile = *result.configFile;
+        if (scanResult.configFile) {
+            config.configFile = *scanResult.configFile;
         }
 
         parseConfigFile(config, config.configFile);
         parseCommandFlags(config, std::span(argv, argc));
 
+        for (const auto &source : config.sources) {
+            auto compileResult = compile(config, source);
+            if (!compileResult) {
+                continue;
+            }
+            judge(config, compileResult->binary);
+        }
     } catch (const std::exception &e) {
         std::println(std::cerr, "\033[1;31mError:\033[0m {}", e.what());
 
         return EXIT_FAILURE;
-    }
-
-    for (const auto &source : config.sources) {
-        auto result = compile(config, source);
-        if (!result) {
-            continue;
-        }
-        judge(config, result->binary);
     }
 
     return EXIT_SUCCESS;

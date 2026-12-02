@@ -19,6 +19,7 @@ enum class Verdict : std::uint8_t {
 };
 
 struct Results {
+    std::filesystem::path id{""};
     std::optional<std::string> output{std::nullopt};
     std::chrono::milliseconds timeSpent{0};
     std::size_t peakMemory{0};
@@ -26,9 +27,17 @@ struct Results {
     Verdict verdict{Verdict::None};
 };
 
-struct JudgeResult {
-    Verdict overallVerdict{Verdict::None};
+struct subtaskResults {
+    std::uint8_t percentage{0};
+    double score{0.0};
+    Verdict verdict{Verdict::None};
     std::vector<Results> results;
+};
+
+struct JudgeResult {
+    double overallScore{0.0};
+    Verdict overallVerdict{Verdict::None};
+    std::vector<subtaskResults> results;
 };
 
 JudgeResult judge(const Config &config, const std::filesystem::path &binary);

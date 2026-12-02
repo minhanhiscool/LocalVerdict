@@ -1,10 +1,13 @@
 #include "compile.h"
 #include "reproc++/reproc.hpp"
 #include "reproc++/run.hpp"
+#include "spinnercpp.h"
+#include <array>
 #include <chrono>
 #include <cstdlib>
 #include <expected>
 #include <filesystem>
+#include <format>
 #include <iostream>
 #include <print>
 #include <ranges>
@@ -87,7 +90,10 @@ compilerResult compile(const Config &config,
                      command_str);
     }
 
-    std::println(std::cout, "Compiling {}...", source.string());
+    auto spin = std::make_unique<spinnercpp::spinner>(
+        std::chrono::milliseconds{50}, 14, "",
+        std::format("\033[90mCompiling {} ", source.string()), "\033[0m");
+    spin->start();
 
     auto start = std::chrono::steady_clock::now();
 
@@ -104,6 +110,7 @@ compilerResult compile(const Config &config,
 
     auto end = std::chrono::steady_clock::now();
     double elapsed = std::chrono::duration<double>(end - start).count();
+    spin->stop();
 
     if (ecode) {
         std::println(std::cerr,

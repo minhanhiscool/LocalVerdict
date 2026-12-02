@@ -2,13 +2,18 @@
 #include "parseConfig.h"
 #include "reproc++/drain.hpp"
 #include "reproc++/reproc.hpp"
+#include "spinnercpp.h"
 #include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <cstdint>
 #include <cstring>
 #include <filesystem>
+#include <flat_map>
+#include <format>
 #include <fstream>
 #include <limits>
+#include <ranges>
 #include <stdexcept>
 #include <thread>
 #include <variant>
@@ -69,6 +74,12 @@ private:
     std::string &output_;
     std::size_t limit_;
     bool exceeded_{false};
+};
+
+struct DirTestcasePaths {
+    std::filesystem::path id;
+    std::filesystem::path input;
+    std::filesystem::path output;
 };
 
 std::size_t readPeakMemory(int pid) {
@@ -246,13 +257,9 @@ std::string normalizeOutput(std::string_view s) {
         lines.pop_back();
     }
 
-    std::string result;
-    for (std::size_t i = 0; i < lines.size(); ++i) {
-        result += lines[i];
-        if (i + 1 < lines.size()) {
-            result += '\n';
-        }
-    }
+    auto joined = lines | std::views::join_with('\n');
+
+    std::string result(joined.begin(), joined.end());
     return result;
 }
 
@@ -265,41 +272,179 @@ std::string readFileContent(const std::filesystem::path &p) {
             std::istreambuf_iterator<char>()};
 }
 
+std::vector<DirTestcasePaths>
+recursiveFindAllTestcases(const std::filesystem::path &root) {
+    if (!std::filesystem::is_directory(root)) {
+        throw std::runtime_error(std::format(
+            "{} is not a valid testcase directory: No such directory",
+            root.string()));
+    }
+    std::flat_map<std::filesystem::path, TestcasePaths> dict;
+
+    for (const auto &entry :
+         std::filesystem::recursive_directory_iterator(root)) {
+        if (!entry.is_regular_file()) {
+            continue;
+        }
+
+        const auto &path = entry.path();
+
+        auto lowercase = [](std::string str) {
+            std::ranges::transform(str, str.begin(), [](unsigned char c) {
+                return static_cast<char>(std::tolower(c));
+            });
+            return str;
+        };
+        const auto extension = lowercase(path.extension().string());
+
+        if (extension != ".in" && extension != ".inp" && extension != ".out") {
+            continue;
+        }
+
+        const auto key = path.parent_path() / path.stem();
+        auto &testcase = dict[key];
+
+        auto &target = extension == ".out" ? testcase.output : testcase.input;
+
+        if (!target.empty()) {
+            throw std::runtime_error(std::format(
+                "More than one {} file found for testcase {}",
+                extension == ".out" ? "output" : "input", key.string()));
+        }
+
+        target = path;
+    }
+    std::vector<DirTestcasePaths> testcases;
+
+    for (const auto &[key, value] : dict) {
+        if (value.input.empty() || value.output.empty()) {
+            throw std::runtime_error(std::format(
+                "Incomplete testcase {}: missing {} file", key.string(),
+                value.input.empty() ? "input" : "output"));
+        }
+        testcases.push_back(
+            {.id = key, .input = value.input, .output = value.output});
+    }
+
+    return testcases;
+}
+
+Results evaluateTestcase(const Config &config,
+                         const std::filesystem::path &input,
+                         const std::filesystem::path &output,
+                         const std::filesystem::path &binary) {
+    Results res = execute(config, input, binary);
+    if (res.verdict == Verdict::None) {
+        std::string expected = readFileContent(output);
+        std::string actual = res.output.value_or("");
+        if (normalizeOutput(actual) == normalizeOutput(expected)) {
+            res.verdict = Verdict::AC;
+        } else {
+            res.verdict = Verdict::WA;
+        }
+    }
+    return res;
+}
+
+void judgeWithMultipleDirectories(
+    const Config &config, const std::vector<DirTestcasePaths> &testcases,
+    subtaskResults &subtask, const std::filesystem::path &binary) {
+    auto spin = std::make_unique<spinnercpp::spinner>(
+        std::chrono::milliseconds{50}, 14, "", "\033[90mJudging your code ",
+        "\033[0m");
+    spin->start();
+    bool flag = false;
+    for (const auto &[id, input, output] : testcases) {
+        if (flag) {
+            Results res = {.id = id};
+            subtask.results.push_back(std::move(res));
+            continue;
+        }
+        spin->set_prefix(
+            std::format("\033[90mRunning testcase {} ", id.string()));
+        Results res = evaluateTestcase(config, input, output, binary);
+        res.id = id;
+
+        if (res.verdict != Verdict::AC && !config.partial) {
+            flag = true;
+        }
+
+        subtask.results.push_back(std::move(res));
+    }
+    spin->stop();
+}
+
 } // namespace
 
 JudgeResult judge(const Config &config, const std::filesystem::path &binary) {
     JudgeResult judgeResult;
 
     if (std::holds_alternative<std::filesystem::path>(config.testcases)) {
-        // TODO: subtask differentiation
-        // partial scoring vs absolute scoring
-        // config file (should add more stuff for parseConfig)
-        // scoring system
-    } else {
-        const auto &paths = std::get<TestcasePaths>(config.testcases);
-        Results res = execute(config, paths.input, binary);
+        if (config.subtasks.empty()) {
+            judgeResult.results.push_back({.percentage = 100, .results = {}});
 
-        if (res.verdict == Verdict::None) {
-            std::string expected = readFileContent(paths.output);
-            std::string actual = res.output.value_or("");
-            if (normalizeOutput(actual) == normalizeOutput(expected)) {
-                res.verdict = Verdict::AC;
-            } else {
-                res.verdict = Verdict::WA;
+            std::vector<DirTestcasePaths> testcases = recursiveFindAllTestcases(
+                std::get<std::filesystem::path>(config.testcases));
+
+            judgeWithMultipleDirectories(config, testcases,
+                                         judgeResult.results.back(), binary);
+        } else {
+            for (const auto &subtask : config.subtasks) {
+                judgeResult.results.push_back(
+                    {.percentage = subtask.percentage, .results = {}});
+                std::vector<DirTestcasePaths> testcases;
+                for (const auto &dir : subtask.dirs) {
+                    testcases.append_range(recursiveFindAllTestcases(dir));
+                }
+                judgeWithMultipleDirectories(
+                    config, testcases, judgeResult.results.back(), binary);
             }
         }
-        judgeResult.results.push_back(std::move(res));
-    }
-
-    if (judgeResult.results.empty()) {
-        judgeResult.overallVerdict = Verdict::None;
     } else {
-        judgeResult.overallVerdict = Verdict::AC;
-        for (const auto &result : judgeResult.results) {
-            judgeResult.overallVerdict =
-                std::max(judgeResult.overallVerdict, result.verdict);
-        }
+        judgeResult.results.push_back({.percentage = 100, .results = {}});
+        const auto &paths = std::get<TestcasePaths>(config.testcases);
+        auto spin = std::make_unique<spinnercpp::spinner>(
+            std::chrono::milliseconds{50}, 14, "", "\033[90mJudging your code ",
+            "\033[0m");
+        spin->start();
+
+        Results res =
+            evaluateTestcase(config, paths.input, paths.output, binary);
+        res.id = paths.input;
+        judgeResult.results.back().results.push_back(std::move(res));
+
+        spin->stop();
     }
 
+    bool anyExecuted = false;
+    judgeResult.overallVerdict = Verdict::AC;
+    for (auto &subtask : judgeResult.results) {
+        if (subtask.results.empty()) {
+            continue;
+        }
+        anyExecuted = true;
+        subtask.verdict = Verdict::AC;
+        int all = 0;
+        int ac = 0;
+        for (const auto &result : subtask.results) {
+            subtask.verdict = std::max(subtask.verdict, result.verdict);
+            all++;
+            if (result.verdict == Verdict::AC) {
+                ac++;
+            }
+        }
+        if (config.partial) {
+            subtask.score = static_cast<double>(ac) / all;
+        } else {
+            subtask.score = subtask.verdict == Verdict::AC ? 1.0 : 0.0;
+        }
+        judgeResult.overallVerdict =
+            std::max(judgeResult.overallVerdict, subtask.verdict);
+        judgeResult.overallScore +=
+            (subtask.score * subtask.percentage) / 100.0;
+    }
+    if (!anyExecuted) {
+        judgeResult.overallVerdict = Verdict::None;
+    }
     return judgeResult;
 }

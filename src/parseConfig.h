@@ -26,7 +26,7 @@ struct TestcasePaths {
 
 struct Subtask {
     std::vector<std::filesystem::path> dirs;
-    std::uint8_t percentage;
+    std::uint8_t percentage{0};
 };
 
 // Either testcase directory or explicit testcase paths
