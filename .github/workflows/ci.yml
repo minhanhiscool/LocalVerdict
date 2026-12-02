@@ -9,7 +9,7 @@ on:
 jobs:
   linux:
     name: Linux (${{ matrix.buildtype }})
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
@@ -28,7 +28,7 @@ jobs:
             ninja-build \
             cmake \
             catch2 \
-            gcc-14 g++-14
+            gcc g++
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -40,8 +40,8 @@ jobs:
 
       - name: Configure project
         env:
-          CC: gcc-14
-          CXX: g++-14
+          CC: gcc
+          CXX: g++
         run: |
           meson setup build \
             --buildtype=${{ matrix.buildtype }} \
