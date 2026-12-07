@@ -1,11 +1,11 @@
 project(
-    'local-competitive-grader',
+    'localverdict',
     'cpp',
     version: '0.1.0',
     meson_version: '>=1.10.0',
     license: 'MIT',
     default_options: [
-        'cpp_std=c++23',
+        'cpp_std=c++23,c++latest',
         'warning_level=3',
         'buildtype=debugoptimized',
         'b_lto=true',
@@ -46,10 +46,12 @@ endif
 base_deps = [reproc_dep, json, spinnercpp]
 if host_machine.system() == 'windows'
     cpp = meson.get_compiler('cpp')
-    base_deps += [
-        cpp.find_library('psapi', required: true),
-        cpp.find_library('stdc++exp', required: true),
-    ]
+
+    base_deps += cpp.find_library('psapi', required: true)
+
+    if cpp.get_id() == 'gcc'
+        base_deps += cpp.find_library('stdc++exp', required: true)
+    endif
 endif
 
 src_inc = include_directories('src')
@@ -63,7 +65,7 @@ grader_lib = static_library(
 )
 
 executable(
-    'grade',
+    'localverdict',
     'src/main.cpp',
     include_directories: src_inc,
     dependencies: base_deps,
@@ -74,7 +76,7 @@ executable(
 
 if get_option('tests')
     grader_test = executable(
-        'grader_test',
+        'localverdict_test',
         sources: test_files,
         include_directories: src_inc,
         dependencies: base_deps + [catch2],
@@ -82,5 +84,5 @@ if get_option('tests')
         link_with: [grader_lib],
         build_subdir: 'bin',
     )
-    test('grader_test', grader_test)
+    test('localverdict_test', grader_test)
 endif

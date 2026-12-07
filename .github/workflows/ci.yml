@@ -55,10 +55,10 @@ jobs:
 
       - name: Upload Binary Artifact
         uses: actions/upload-artifact@v6
-        if: always() && hashFiles('build/bin/grade') != ''
+        if: always() && hashFiles('build/bin/localverdict') != ''
         with:
-          name: grade-linux-x86_64-${{ matrix.buildtype }}
-          path: build/bin/grade
+          name: localverdict-linux-x86_64-${{ matrix.buildtype }}
+          path: build/bin/localverdict
 
       - name: Upload Meson Logs on Failure
         uses: actions/upload-artifact@v6
@@ -102,10 +102,10 @@ jobs:
 
       - name: Upload Binary Artifact
         uses: actions/upload-artifact@v6
-        if: always() && hashFiles('build/bin/grade') != ''
+        if: always() && hashFiles('build/bin/localverdict') != ''
         with:
-          name: grade-macos-${{ matrix.buildtype }}
-          path: build/bin/grade
+          name: localverdict-macos-${{ matrix.buildtype }}
+          path: build/bin/localverdict
 
       - name: Upload Meson Logs on Failure
         uses: actions/upload-artifact@v6
@@ -171,10 +171,10 @@ jobs:
 
       - name: Upload Binary Artifact
         uses: actions/upload-artifact@v6
-        if: always() && hashFiles('build/bin/grade.exe') != ''
+        if: always() && hashFiles('build/bin/localverdict.exe') != ''
         with:
-          name: grade-windows-x86_64-${{ matrix.buildtype }}
-          path: build/bin/grade.exe
+          name: localverdict-windows-x86_64-${{ matrix.buildtype }}
+          path: build/bin/localverdict.exe
 
       - name: Upload Meson Logs on Failure
         uses: actions/upload-artifact@v6
@@ -183,3 +183,68 @@ jobs:
           name: meson-logs-windows-${{ matrix.buildtype }}
           path: build/meson-logs/
 
+
+  windows-msvc:
+    name: Windows MSVC (${{ matrix.buildtype }})
+    runs-on: windows-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        buildtype: [debugoptimized, release]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        shell: pwsh
+        run: |
+          choco install ninja cmake -y
+          & "$env:VCPKG_INSTALLATION_ROOT\vcpkg.exe" install catch2:x64-windows
+          "CMAKE_PREFIX_PATH=$env:VCPKG_INSTALLATION_ROOT\installed\x64-windows" >> $env:GITHUB_ENV
+
+      - name: Install Meson
+        run: pip install --upgrade meson
+
+      - name: Configure project
+        run: |
+          meson setup build --buildtype=${{ matrix.buildtype }} --warnlevel=3
+
+      - name: Compile
+        run: meson compile -C build -v
+
+      - name: Configure UTF-8
+        shell: pwsh
+        run: |
+          "PYTHONUTF8=1" >> $env:GITHUB_ENV
+          "PYTHONIOENCODING=utf-8" >> $env:GITHUB_ENV
+
+      - name: Run tests
+        run: meson test -C build -v --print-errorlogs
+
+      - name: Upload Binary Artifact
+        uses: actions/upload-artifact@v6
+        if: always() && hashFiles('build/bin/localverdict.exe') != ''
+        with:
+          name: localverdict-windows-msvc-x86_64-${{ matrix.buildtype }}
+          path: build/bin/localverdict.exe
+
+      - name: Upload Meson Logs on Failure
+        uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: meson-logs-windows-msvc-${{ matrix.buildtype }}
+          path: build/meson-logs/

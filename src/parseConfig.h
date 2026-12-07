@@ -10,7 +10,7 @@
 #include <variant>
 #include <vector>
 
-inline constexpr std::string_view VERSION = "0.1_alpha";
+inline constexpr std::string_view VERSION = "0.1.0";
 constexpr std::size_t MiB(std::size_t size) { return size * 1024 * 1024; }
 
 struct ScanCommandFlagsRes {

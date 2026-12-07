@@ -76,26 +76,35 @@ int parseInteger(std::string_view value, std::string_view optionName) {
 void printHelp() {
     std::println(
         std::cout,
-        "\033[1;4mUsage:\033[0m grade [OPTIONS] [FILE...]\n"
+        "\033[1;4mUsage:\033[0m localverdict [OPTIONS] [FILE...]\n"
         "\n"
         "\033[1;4mOptions:\033[0m\n"
-        "-t, --time-limit <int>         Time limit in milliseconds\n"
-        "-m, --memory-limit <int>       Memory limit in MiB\n"
-        "-O, --output-limit <int>       Output limit in bytes\n"
+        "-t, --time-limit <int>         Time limit in milliseconds "
+        "(default: 1000ms)\n"
+        "-m, --memory-limit <int>       Memory limit in MiB "
+        "(default: 128MiB)\n"
+        "-O, --output-limit <int>       Output limit in bytes "
+        "(default: 50000 bytes)\n"
         "-i, --testcase-input <path>    Testcase input file "
         "(incompatible with -d)\n"
         "-o, --testcase-output <path>   Testcase output file "
         "(incompatible with -d)\n"
         "-d, --testcase-dir <path>      Testcase directory "
-        "(incompatible with -i/-o)\n"
-        "-c, --compile-flags <flags>    Compiler flags\n"
-        "    --config-file <path>       Path to config file\n"
-        "    --compiler <compiler>      Compiler to use\n"
-        "-v, --verbose                  Print more verbose logs\n"
-        "-p, --partial                  Enable partial marking\n"
+        "(default: test/, incompatible with -i/-o)\n"
+        "-c, --compile-flags <flags>    Compiler flags "
+        "(default: -Wall -O2 -s -march=native -lm)\n"
+        "    --config-file <path>       Path to config file "
+        "(default: config.json)\n"
+        "    --compiler <compiler>      Compiler to use "
+        "(default: auto-detected)\n"
+        "-v, --verbose                  Print more verbose logs "
+        "(default: false)\n"
+        "-p, --partial                  Enable partial marking "
+        "(default: false)\n"
         "-h, --help                     Print this help message\n"
-        "-V, --version                  Print version information\n\n"
-        "Subtask options are specified in config file \n"
+        "-V, --version                  Print version information\n"
+        "\n"
+        "Subtask options are specified in the config file.\n"
         "All command-line options override corresponding configuration "
         "settings.");
 }
@@ -269,7 +278,7 @@ ScanCommandFlagsRes scanCommandFlags(std::span<char const *const> args) {
         }
 
         if (arg == "-V" || arg == "--version") {
-            std::println(std::cout, "grade v{}", VERSION);
+            std::println(std::cout, "localverdict v{}", VERSION);
             return {.exit = true, .configFile = std::nullopt};
         }
 
