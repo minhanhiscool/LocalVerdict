@@ -61,14 +61,14 @@ TEST_CASE("judge - Accepted (AC) and whitespace trimming", "[judge]") {
             "}\n");
 
         auto res = judge(config, binary);
-        REQUIRE(res.overallVerdict == Verdict::AC);
-        REQUIRE(res.overallScore == Catch::Approx(1.0));
-        REQUIRE(res.results.size() == 1);
-        REQUIRE(res.results[0].results.size() == 1);
-        REQUIRE(res.results[0].verdict == Verdict::AC);
-        REQUIRE(res.results[0].score == Catch::Approx(1.0));
-        REQUIRE(res.results[0].results[0].verdict == Verdict::AC);
-        REQUIRE(res.results[0].results[0].exitStatus == 0);
+        REQUIRE(res.verdict == Verdict::AC);
+        REQUIRE(res.score == Catch::Approx(100.0));
+        REQUIRE(res.subresults.size() == 1);
+        REQUIRE(res.subresults[0].subresults.size() == 1);
+        REQUIRE(res.subresults[0].verdict == Verdict::AC);
+        REQUIRE(res.subresults[0].score == Catch::Approx(100.0));
+        REQUIRE(res.subresults[0].subresults[0].verdict == Verdict::AC);
+        REQUIRE(res.subresults[0].subresults[0].exitStatus == 0);
 
         std::error_code ec;
         fs::remove(binary, ec);
@@ -90,9 +90,9 @@ TEST_CASE("judge - Accepted (AC) and whitespace trimming", "[judge]") {
                           "}\n");
 
         auto res = judge(config, binary);
-        REQUIRE(res.overallVerdict == Verdict::AC);
-        REQUIRE(res.results.size() == 1);
-        REQUIRE(res.results[0].verdict == Verdict::AC);
+        REQUIRE(res.verdict == Verdict::AC);
+        REQUIRE(res.subresults.size() == 1);
+        REQUIRE(res.subresults[0].verdict == Verdict::AC);
 
         std::error_code ec;
         fs::remove(binary, ec);
@@ -124,11 +124,11 @@ TEST_CASE("judge - Wrong Answer (WA)", "[judge]") {
                                 "}\n");
 
     auto res = judge(config, binary);
-    REQUIRE(res.overallVerdict == Verdict::WA);
-    REQUIRE(res.results.size() == 1);
-    REQUIRE(res.results[0].results.size() == 1);
-    REQUIRE(res.results[0].verdict == Verdict::WA);
-    REQUIRE(res.results[0].results[0].verdict == Verdict::WA);
+    REQUIRE(res.verdict == Verdict::WA);
+    REQUIRE(res.subresults.size() == 1);
+    REQUIRE(res.subresults[0].subresults.size() == 1);
+    REQUIRE(res.subresults[0].verdict == Verdict::WA);
+    REQUIRE(res.subresults[0].subresults[0].verdict == Verdict::WA);
 
     std::error_code ec;
     fs::remove(binary, ec);
@@ -166,11 +166,11 @@ TEST_CASE("judge - Time Limit Exceeded (TLE)", "[judge]") {
         auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
             std::chrono::steady_clock::now() - start);
 
-        REQUIRE(res.overallVerdict == Verdict::TLE);
-        REQUIRE(res.results.size() == 1);
-        REQUIRE(res.results[0].results.size() == 1);
-        REQUIRE(res.results[0].verdict == Verdict::TLE);
-        REQUIRE(res.results[0].results[0].verdict == Verdict::TLE);
+        REQUIRE(res.verdict == Verdict::TLE);
+        REQUIRE(res.subresults.size() == 1);
+        REQUIRE(res.subresults[0].subresults.size() == 1);
+        REQUIRE(res.subresults[0].verdict == Verdict::TLE);
+        REQUIRE(res.subresults[0].subresults[0].verdict == Verdict::TLE);
         REQUIRE(elapsed < std::chrono::milliseconds(2000));
 
         std::error_code ec;
@@ -190,11 +190,11 @@ TEST_CASE("judge - Time Limit Exceeded (TLE)", "[judge]") {
         auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
             std::chrono::steady_clock::now() - start);
 
-        REQUIRE(res.overallVerdict == Verdict::TLE);
-        REQUIRE(res.results.size() == 1);
-        REQUIRE(res.results[0].results.size() == 1);
-        REQUIRE(res.results[0].verdict == Verdict::TLE);
-        REQUIRE(res.results[0].results[0].verdict == Verdict::TLE);
+        REQUIRE(res.verdict == Verdict::TLE);
+        REQUIRE(res.subresults.size() == 1);
+        REQUIRE(res.subresults[0].subresults.size() == 1);
+        REQUIRE(res.subresults[0].verdict == Verdict::TLE);
+        REQUIRE(res.subresults[0].subresults[0].verdict == Verdict::TLE);
         REQUIRE(elapsed < std::chrono::milliseconds(2000));
 
         std::error_code ec;
@@ -226,12 +226,12 @@ TEST_CASE("judge - Runtime Error (RTE)", "[judge]") {
                                 "}\n");
 
     auto res = judge(config, binary);
-    REQUIRE(res.overallVerdict == Verdict::RTE);
-    REQUIRE(res.results.size() == 1);
-    REQUIRE(res.results[0].results.size() == 1);
-    REQUIRE(res.results[0].verdict == Verdict::RTE);
-    REQUIRE(res.results[0].results[0].verdict == Verdict::RTE);
-    REQUIRE(res.results[0].results[0].exitStatus == 42);
+    REQUIRE(res.verdict == Verdict::RTE);
+    REQUIRE(res.subresults.size() == 1);
+    REQUIRE(res.subresults[0].subresults.size() == 1);
+    REQUIRE(res.subresults[0].verdict == Verdict::RTE);
+    REQUIRE(res.subresults[0].subresults[0].verdict == Verdict::RTE);
+    REQUIRE(res.subresults[0].subresults[0].exitStatus == 42);
 
     std::error_code ec;
     fs::remove(binary, ec);
@@ -273,11 +273,11 @@ TEST_CASE("judge - Memory Limit Exceeded (MLE)", "[judge]") {
         "}\n");
 
     auto res = judge(config, binary);
-    REQUIRE(res.overallVerdict == Verdict::MLE);
-    REQUIRE(res.results.size() == 1);
-    REQUIRE(res.results[0].results.size() == 1);
-    REQUIRE(res.results[0].verdict == Verdict::MLE);
-    REQUIRE(res.results[0].results[0].verdict == Verdict::MLE);
+    REQUIRE(res.verdict == Verdict::MLE);
+    REQUIRE(res.subresults.size() == 1);
+    REQUIRE(res.subresults[0].subresults.size() == 1);
+    REQUIRE(res.subresults[0].verdict == Verdict::MLE);
+    REQUIRE(res.subresults[0].subresults[0].verdict == Verdict::MLE);
 
     std::error_code ec;
     fs::remove(binary, ec);
@@ -313,12 +313,12 @@ TEST_CASE("judge - Output Limit Exceeded (OLE)", "[judge]") {
                                 "}\n");
 
     auto res = judge(config, binary);
-    REQUIRE(res.overallVerdict == Verdict::OLE);
-    REQUIRE(res.overallScore == Catch::Approx(0.0));
-    REQUIRE(res.results.size() == 1);
-    REQUIRE(res.results[0].results.size() == 1);
-    REQUIRE(res.results[0].verdict == Verdict::OLE);
-    REQUIRE(res.results[0].results[0].verdict == Verdict::OLE);
+    REQUIRE(res.verdict == Verdict::OLE);
+    REQUIRE(res.score == Catch::Approx(0.0));
+    REQUIRE(res.subresults.size() == 1);
+    REQUIRE(res.subresults[0].subresults.size() == 1);
+    REQUIRE(res.subresults[0].verdict == Verdict::OLE);
+    REQUIRE(res.subresults[0].subresults[0].verdict == Verdict::OLE);
 
     std::error_code ec;
     fs::remove(binary, ec);
@@ -340,16 +340,16 @@ TEST_CASE("judge - directory testcases without subtasks", "[judge][dir]") {
 
     // Solution doubles its integer input, but returns 0 for input == 2 to
     // trigger WA on test 02 while passing tests 01 and 03.
-    auto binary = compileHelper(
-        tempDir, "sol_dir.cpp",
-        "#include <iostream>\n"
-        "int main() {\n"
-        "    int x;\n"
-        "    if (std::cin >> x) {\n"
-        "        std::cout << (x == 2 ? 0 : x * 2) << '\\n';\n"
-        "    }\n"
-        "    return 0;\n"
-        "}\n");
+    auto binary =
+        compileHelper(tempDir, "sol_dir.cpp",
+                      "#include <iostream>\n"
+                      "int main() {\n"
+                      "    int x;\n"
+                      "    if (std::cin >> x) {\n"
+                      "        std::cout << (x == 2 ? 0 : x * 2) << '\\n';\n"
+                      "    }\n"
+                      "    return 0;\n"
+                      "}\n");
 
     SECTION("All AC across .in, .inp, and nested subdirectories") {
         auto tcDir = tempDir / "all_ac";
@@ -362,14 +362,14 @@ TEST_CASE("judge - directory testcases without subtasks", "[judge][dir]") {
         config.testcases = tcDir;
 
         auto res = judge(config, binary);
-        REQUIRE(res.overallVerdict == Verdict::AC);
-        REQUIRE(res.overallScore == Catch::Approx(1.0));
-        REQUIRE(res.results.size() == 1);
-        REQUIRE(res.results[0].percentage == 100);
-        REQUIRE(res.results[0].score == Catch::Approx(1.0));
-        REQUIRE(res.results[0].verdict == Verdict::AC);
-        REQUIRE(res.results[0].results.size() == 3);
-        for (const auto &r : res.results[0].results) {
+        REQUIRE(res.verdict == Verdict::AC);
+        REQUIRE(res.score == Catch::Approx(100.0));
+        REQUIRE(res.subresults.size() == 1);
+        REQUIRE(res.subresults[0].percentage == 100);
+        REQUIRE(res.subresults[0].score == Catch::Approx(100.0));
+        REQUIRE(res.subresults[0].verdict == Verdict::AC);
+        REQUIRE(res.subresults[0].subresults.size() == 3);
+        for (const auto &r : res.subresults[0].subresults) {
             REQUIRE(r.verdict == Verdict::AC);
         }
     }
@@ -386,15 +386,15 @@ TEST_CASE("judge - directory testcases without subtasks", "[judge][dir]") {
         config.partial = false;
 
         auto res = judge(config, binary);
-        REQUIRE(res.overallVerdict == Verdict::WA);
-        REQUIRE(res.overallScore == Catch::Approx(0.0));
-        REQUIRE(res.results.size() == 1);
-        REQUIRE(res.results[0].verdict == Verdict::WA);
-        REQUIRE(res.results[0].score == Catch::Approx(0.0));
-        REQUIRE(res.results[0].results.size() == 3);
-        REQUIRE(res.results[0].results[0].verdict == Verdict::AC);
-        REQUIRE(res.results[0].results[1].verdict == Verdict::WA);
-        REQUIRE(res.results[0].results[2].verdict == Verdict::None);
+        REQUIRE(res.verdict == Verdict::WA);
+        REQUIRE(res.score == Catch::Approx(0.0));
+        REQUIRE(res.subresults.size() == 1);
+        REQUIRE(res.subresults[0].verdict == Verdict::WA);
+        REQUIRE(res.subresults[0].score == Catch::Approx(0.0));
+        REQUIRE(res.subresults[0].subresults.size() == 3);
+        REQUIRE(res.subresults[0].subresults[0].verdict == Verdict::AC);
+        REQUIRE(res.subresults[0].subresults[1].verdict == Verdict::WA);
+        REQUIRE(res.subresults[0].subresults[2].verdict == Verdict::None);
     }
 
     SECTION("Partial scoring evaluates all tests and scores fraction of AC") {
@@ -409,15 +409,15 @@ TEST_CASE("judge - directory testcases without subtasks", "[judge][dir]") {
         config.partial = true;
 
         auto res = judge(config, binary);
-        REQUIRE(res.overallVerdict == Verdict::WA);
-        REQUIRE(res.overallScore == Catch::Approx(2.0 / 3.0));
-        REQUIRE(res.results.size() == 1);
-        REQUIRE(res.results[0].verdict == Verdict::WA);
-        REQUIRE(res.results[0].score == Catch::Approx(2.0 / 3.0));
-        REQUIRE(res.results[0].results.size() == 3);
-        REQUIRE(res.results[0].results[0].verdict == Verdict::AC);
-        REQUIRE(res.results[0].results[1].verdict == Verdict::WA);
-        REQUIRE(res.results[0].results[2].verdict == Verdict::AC);
+        REQUIRE(res.verdict == Verdict::WA);
+        REQUIRE(res.score == Catch::Approx(200.0 / 3.0));
+        REQUIRE(res.subresults.size() == 1);
+        REQUIRE(res.subresults[0].verdict == Verdict::WA);
+        REQUIRE(res.subresults[0].score == Catch::Approx(200.0 / 3.0));
+        REQUIRE(res.subresults[0].subresults.size() == 3);
+        REQUIRE(res.subresults[0].subresults[0].verdict == Verdict::AC);
+        REQUIRE(res.subresults[0].subresults[1].verdict == Verdict::WA);
+        REQUIRE(res.subresults[0].subresults[2].verdict == Verdict::AC);
     }
 
     SECTION("Empty directory yields Verdict::None and 0.0 score") {
@@ -428,10 +428,10 @@ TEST_CASE("judge - directory testcases without subtasks", "[judge][dir]") {
         config.testcases = emptyDir;
 
         auto res = judge(config, binary);
-        REQUIRE(res.overallVerdict == Verdict::None);
-        REQUIRE(res.overallScore == Catch::Approx(0.0));
-        REQUIRE(res.results.size() == 1);
-        REQUIRE(res.results[0].results.empty());
+        REQUIRE(res.verdict == Verdict::None);
+        REQUIRE(res.score == Catch::Approx(0.0));
+        REQUIRE(res.subresults.size() == 1);
+        REQUIRE(res.subresults[0].subresults.empty());
     }
 
     SECTION("Error cases for invalid/incomplete testcase directories") {
@@ -506,72 +506,74 @@ TEST_CASE("judge - subtasks scoring and partial modes", "[judge][subtasks]") {
         })";
     }
 
-    auto binary = compileHelper(
-        tempDir, "sol_subtasks.cpp",
-        "#include <iostream>\n"
-        "int main() {\n"
-        "    int x;\n"
-        "    if (std::cin >> x) {\n"
-        "        std::cout << (x == 2 ? 0 : x * 2) << '\\n';\n"
-        "    }\n"
-        "    return 0;\n"
-        "}\n");
+    auto binary =
+        compileHelper(tempDir, "sol_subtasks.cpp",
+                      "#include <iostream>\n"
+                      "int main() {\n"
+                      "    int x;\n"
+                      "    if (std::cin >> x) {\n"
+                      "        std::cout << (x == 2 ? 0 : x * 2) << '\\n';\n"
+                      "    }\n"
+                      "    return 0;\n"
+                      "}\n");
 
-    SECTION("Non-partial scores full passed subtasks and fails fast per subtask") {
+    SECTION(
+        "Non-partial scores full passed subtasks and fails fast per subtask") {
         Config config;
         REQUIRE_NOTHROW(parseConfigFile(config, configFile));
         config.partial = false;
 
         auto res = judge(config, binary);
-        REQUIRE(res.overallVerdict == Verdict::WA);
-        REQUIRE(res.overallScore == Catch::Approx(0.4));
-        REQUIRE(res.results.size() == 2);
+        REQUIRE(res.verdict == Verdict::WA);
+        REQUIRE(res.score == Catch::Approx(40.0));
+        REQUIRE(res.subresults.size() == 2);
 
-        REQUIRE(res.results[0].percentage == 40);
-        REQUIRE(res.results[0].verdict == Verdict::AC);
-        REQUIRE(res.results[0].score == Catch::Approx(1.0));
-        REQUIRE(res.results[0].results.size() == 2);
-        REQUIRE(res.results[0].results[0].verdict == Verdict::AC);
-        REQUIRE(res.results[0].results[1].verdict == Verdict::AC);
+        REQUIRE(res.subresults[0].percentage == 40);
+        REQUIRE(res.subresults[0].verdict == Verdict::AC);
+        REQUIRE(res.subresults[0].score == Catch::Approx(100.0));
+        REQUIRE(res.subresults[0].subresults.size() == 2);
+        REQUIRE(res.subresults[0].subresults[0].verdict == Verdict::AC);
+        REQUIRE(res.subresults[0].subresults[1].verdict == Verdict::AC);
 
-        REQUIRE(res.results[1].percentage == 60);
-        REQUIRE(res.results[1].verdict == Verdict::WA);
-        REQUIRE(res.results[1].score == Catch::Approx(0.0));
-        REQUIRE(res.results[1].results.size() == 2);
-        REQUIRE(res.results[1].results[0].verdict == Verdict::WA);
-        REQUIRE(res.results[1].results[1].verdict == Verdict::None);
+        REQUIRE(res.subresults[1].percentage == 60);
+        REQUIRE(res.subresults[1].verdict == Verdict::WA);
+        REQUIRE(res.subresults[1].score == Catch::Approx(0.0));
+        REQUIRE(res.subresults[1].subresults.size() == 2);
+        REQUIRE(res.subresults[1].subresults[0].verdict == Verdict::WA);
+        REQUIRE(res.subresults[1].subresults[1].verdict == Verdict::None);
     }
 
-    SECTION("Partial mode runs all tests in every subtask and sums weighted fractions") {
+    SECTION("Partial mode runs all tests in every subtask and sums weighted "
+            "fractions") {
         Config config;
         REQUIRE_NOTHROW(parseConfigFile(config, configFile));
         config.partial = true;
 
         auto res = judge(config, binary);
-        REQUIRE(res.overallVerdict == Verdict::WA);
-        REQUIRE(res.overallScore == Catch::Approx(0.7));
-        REQUIRE(res.results.size() == 2);
+        REQUIRE(res.verdict == Verdict::WA);
+        REQUIRE(res.score == Catch::Approx(70.0));
+        REQUIRE(res.subresults.size() == 2);
 
-        REQUIRE(res.results[0].verdict == Verdict::AC);
-        REQUIRE(res.results[0].score == Catch::Approx(1.0));
+        REQUIRE(res.subresults[0].verdict == Verdict::AC);
+        REQUIRE(res.subresults[0].score == Catch::Approx(100.0));
 
-        REQUIRE(res.results[1].verdict == Verdict::WA);
-        REQUIRE(res.results[1].score == Catch::Approx(0.5));
-        REQUIRE(res.results[1].results[0].verdict == Verdict::WA);
-        REQUIRE(res.results[1].results[1].verdict == Verdict::AC);
+        REQUIRE(res.subresults[1].verdict == Verdict::WA);
+        REQUIRE(res.subresults[1].score == Catch::Approx(50.0));
+        REQUIRE(res.subresults[1].subresults[0].verdict == Verdict::WA);
+        REQUIRE(res.subresults[1].subresults[1].verdict == Verdict::AC);
     }
 
-    SECTION("All subtasks passing yields AC and 1.0 overallScore") {
+    SECTION("All subtasks passing yields AC and 100.0 overallScore") {
         writeTest(sub2aDir, "01", "4\n", "8\n");
 
         Config config;
         REQUIRE_NOTHROW(parseConfigFile(config, configFile));
 
         auto res = judge(config, binary);
-        REQUIRE(res.overallVerdict == Verdict::AC);
-        REQUIRE(res.overallScore == Catch::Approx(1.0));
-        REQUIRE(res.results[0].score == Catch::Approx(1.0));
-        REQUIRE(res.results[1].score == Catch::Approx(1.0));
+        REQUIRE(res.verdict == Verdict::AC);
+        REQUIRE(res.score == Catch::Approx(100.0));
+        REQUIRE(res.subresults[0].score == Catch::Approx(100.0));
+        REQUIRE(res.subresults[1].score == Catch::Approx(100.0));
     }
 
     std::error_code ec;

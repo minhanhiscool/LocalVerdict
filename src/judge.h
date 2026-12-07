@@ -27,17 +27,21 @@ struct Results {
     Verdict verdict{Verdict::None};
 };
 
-struct subtaskResults {
+struct SubtaskResults {
     std::uint8_t percentage{0};
     double score{0.0};
+    std::chrono::milliseconds timeSpent{0};
+    std::size_t peakMemory{0};
     Verdict verdict{Verdict::None};
-    std::vector<Results> results;
+    std::vector<Results> subresults;
 };
 
 struct JudgeResult {
-    double overallScore{0.0};
-    Verdict overallVerdict{Verdict::None};
-    std::vector<subtaskResults> results;
+    double score{0.0};
+    std::chrono::milliseconds timeSpent{0};
+    std::size_t peakMemory{0};
+    Verdict verdict{Verdict::None};
+    std::vector<SubtaskResults> subresults;
 };
 
 JudgeResult judge(const Config &config, const std::filesystem::path &binary);

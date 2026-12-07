@@ -2,6 +2,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <filesystem>
 #include <fstream>
+#include <optional>
 
 namespace fs = std::filesystem;
 
@@ -74,6 +75,4 @@ TEST_CASE("compile - compilation results", "[compile]") {
         auto invalidCompilerRes = compile(config, validSource);
         REQUIRE_FALSE(invalidCompilerRes.has_value());
     }
-
-    fs::remove_all(tempDir);
 }

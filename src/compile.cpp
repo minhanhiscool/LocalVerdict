@@ -67,7 +67,8 @@ compilerResult compile(const Config &config,
     const std::string &compiler =
         config.compiler.has_value() ? *config.compiler : defaultCompiler();
 
-    std::filesystem::path outputName = source.stem().string();
+    std::filesystem::path tmpdir = std::filesystem::temp_directory_path();
+    std::filesystem::path outputName = tmpdir / source.stem().string();
 #ifdef _WIN32
     outputName += ".exe";
 #endif

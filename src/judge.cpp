@@ -301,7 +301,8 @@ recursiveFindAllTestcases(const std::filesystem::path &root) {
             continue;
         }
 
-        const auto key = path.parent_path() / path.stem();
+        const auto key =
+            std::filesystem::absolute(path).parent_path() / path.stem();
         auto &testcase = dict[key];
 
         auto &target = extension == ".out" ? testcase.output : testcase.input;
@@ -348,7 +349,7 @@ Results evaluateTestcase(const Config &config,
 
 void judgeWithMultipleDirectories(
     const Config &config, const std::vector<DirTestcasePaths> &testcases,
-    subtaskResults &subtask, const std::filesystem::path &binary) {
+    SubtaskResults &subtask, const std::filesystem::path &binary) {
     auto spin = std::make_unique<spinnercpp::spinner>(
         std::chrono::milliseconds{50}, 14, "", "\033[90mJudging your code ",
         "\033[0m");
@@ -357,11 +358,11 @@ void judgeWithMultipleDirectories(
     for (const auto &[id, input, output] : testcases) {
         if (flag) {
             Results res = {.id = id};
-            subtask.results.push_back(std::move(res));
+            subtask.subresults.push_back(std::move(res));
             continue;
         }
         spin->set_prefix(
-            std::format("\033[90mRunning testcase {} ", id.string()));
+            std::format("\033[90mRunning testcase {} ", id.stem().string()));
         Results res = evaluateTestcase(config, input, output, binary);
         res.id = id;
 
@@ -369,7 +370,7 @@ void judgeWithMultipleDirectories(
             flag = true;
         }
 
-        subtask.results.push_back(std::move(res));
+        subtask.subresults.push_back(std::move(res));
     }
     spin->stop();
 }
@@ -381,27 +382,28 @@ JudgeResult judge(const Config &config, const std::filesystem::path &binary) {
 
     if (std::holds_alternative<std::filesystem::path>(config.testcases)) {
         if (config.subtasks.empty()) {
-            judgeResult.results.push_back({.percentage = 100, .results = {}});
+            judgeResult.subresults.push_back(
+                {.percentage = 100, .subresults = {}});
 
             std::vector<DirTestcasePaths> testcases = recursiveFindAllTestcases(
                 std::get<std::filesystem::path>(config.testcases));
 
             judgeWithMultipleDirectories(config, testcases,
-                                         judgeResult.results.back(), binary);
+                                         judgeResult.subresults.back(), binary);
         } else {
             for (const auto &subtask : config.subtasks) {
-                judgeResult.results.push_back(
-                    {.percentage = subtask.percentage, .results = {}});
+                judgeResult.subresults.push_back(
+                    {.percentage = subtask.percentage, .subresults = {}});
                 std::vector<DirTestcasePaths> testcases;
                 for (const auto &dir : subtask.dirs) {
                     testcases.append_range(recursiveFindAllTestcases(dir));
                 }
                 judgeWithMultipleDirectories(
-                    config, testcases, judgeResult.results.back(), binary);
+                    config, testcases, judgeResult.subresults.back(), binary);
             }
         }
     } else {
-        judgeResult.results.push_back({.percentage = 100, .results = {}});
+        judgeResult.subresults.push_back({.percentage = 100, .subresults = {}});
         const auto &paths = std::get<TestcasePaths>(config.testcases);
         auto spin = std::make_unique<spinnercpp::spinner>(
             std::chrono::milliseconds{50}, 14, "", "\033[90mJudging your code ",
@@ -410,41 +412,48 @@ JudgeResult judge(const Config &config, const std::filesystem::path &binary) {
 
         Results res =
             evaluateTestcase(config, paths.input, paths.output, binary);
-        res.id = paths.input;
-        judgeResult.results.back().results.push_back(std::move(res));
+        res.id = std::filesystem::absolute(paths.input);
+        judgeResult.subresults.back().subresults.push_back(std::move(res));
 
         spin->stop();
     }
 
     bool anyExecuted = false;
-    judgeResult.overallVerdict = Verdict::AC;
-    for (auto &subtask : judgeResult.results) {
-        if (subtask.results.empty()) {
+    judgeResult.verdict = Verdict::AC;
+    for (auto &subtask : judgeResult.subresults) {
+        if (subtask.subresults.empty()) {
             continue;
         }
         anyExecuted = true;
         subtask.verdict = Verdict::AC;
         int all = 0;
         int ac = 0;
-        for (const auto &result : subtask.results) {
-            subtask.verdict = std::max(subtask.verdict, result.verdict);
+        for (const auto &testcase : subtask.subresults) {
+            subtask.verdict = std::max(subtask.verdict, testcase.verdict);
+            subtask.peakMemory =
+                std::max(subtask.peakMemory, testcase.peakMemory);
+            subtask.timeSpent = std::max(subtask.timeSpent, testcase.timeSpent);
+
             all++;
-            if (result.verdict == Verdict::AC) {
+            if (testcase.verdict == Verdict::AC) {
                 ac++;
             }
         }
         if (config.partial) {
-            subtask.score = static_cast<double>(ac) / all;
+            subtask.score = static_cast<double>(ac) / all * 100.0;
         } else {
-            subtask.score = subtask.verdict == Verdict::AC ? 1.0 : 0.0;
+            subtask.score = subtask.verdict == Verdict::AC ? 100.0 : 0.0;
         }
-        judgeResult.overallVerdict =
-            std::max(judgeResult.overallVerdict, subtask.verdict);
-        judgeResult.overallScore +=
-            (subtask.score * subtask.percentage) / 100.0;
+
+        judgeResult.verdict = std::max(judgeResult.verdict, subtask.verdict);
+        judgeResult.peakMemory =
+            std::max(judgeResult.peakMemory, subtask.peakMemory);
+        judgeResult.timeSpent =
+            std::max(judgeResult.timeSpent, subtask.timeSpent);
+        judgeResult.score += (subtask.score * subtask.percentage) / 100.0;
     }
     if (!anyExecuted) {
-        judgeResult.overallVerdict = Verdict::None;
+        judgeResult.verdict = Verdict::None;
     }
     return judgeResult;
 }

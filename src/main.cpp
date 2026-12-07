@@ -1,8 +1,10 @@
 #include "compile.h"
+#include "display.h"
 #include "judge.h"
 #include "parseConfig.h"
 #include <cstdlib>
 #include <exception>
+#include <experimental/scope>
 #include <filesystem>
 #include <iostream>
 #include <optional>
@@ -26,11 +28,18 @@ int main(int argc, char *argv[]) {
         parseCommandFlags(config, std::span(argv, argc));
 
         for (const auto &source : config.sources) {
-            auto compileResult = compile(config, source);
+            compilerResult compileResult = compile(config, source);
             if (!compileResult) {
                 continue;
             }
-            judge(config, compileResult->binary);
+
+            auto cleanup = std::experimental::scope_exit([&] {
+                std::error_code ec;
+                std::filesystem::remove(compileResult->binary, ec);
+            });
+
+            JudgeResult judgeResult = judge(config, compileResult->binary);
+            display(judgeResult, config);
         }
     } catch (const std::exception &e) {
         std::println(std::cerr, "\033[1;31mError:\033[0m {}", e.what());
