@@ -4,12 +4,32 @@
 #include "parseConfig.h"
 #include <cstdlib>
 #include <exception>
-#include <experimental/scope>
 #include <filesystem>
 #include <iostream>
 #include <optional>
 #include <print>
 #include <span>
+#include <system_error>
+
+namespace {
+class ScopedFileRemover {
+public:
+    explicit ScopedFileRemover(const std::filesystem::path &path)
+        : path_(path) {}
+
+    ~ScopedFileRemover() {
+        std::error_code ec;
+        std::filesystem::remove(path_, ec);
+    }
+    ScopedFileRemover(const ScopedFileRemover &) = delete;
+    ScopedFileRemover(ScopedFileRemover &&) = delete;
+    ScopedFileRemover &operator=(const ScopedFileRemover &) = delete;
+    ScopedFileRemover &operator=(ScopedFileRemover &&) = delete;
+
+private:
+    const std::filesystem::path &path_;
+};
+} // namespace
 
 int main(int argc, char *argv[]) {
     Config config;
@@ -33,11 +53,7 @@ int main(int argc, char *argv[]) {
                 continue;
             }
 
-            auto cleanup = std::experimental::scope_exit([&] {
-                std::error_code ec;
-                std::filesystem::remove(compileResult->binary, ec);
-            });
-
+            ScopedFileRemover cleanup(compileResult->binary);
             JudgeResult judgeResult = judge(config, compileResult->binary);
             display(judgeResult, config);
         }

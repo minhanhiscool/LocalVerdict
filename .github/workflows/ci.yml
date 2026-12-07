@@ -159,6 +159,12 @@ jobs:
 
       - name: Compile
         run: meson compile -C build -v
+    
+      - name: Configure UTF-8
+        shell: pwsh
+        run: |
+          "PYTHONUTF8=1" >> $env:GITHUB_ENV
+          "PYTHONIOENCODING=utf-8" >> $env:GITHUB_ENV
 
       - name: Run tests
         run: meson test -C build -v --print-errorlogs
