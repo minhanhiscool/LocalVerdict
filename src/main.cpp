@@ -10,6 +10,9 @@
 #include <print>
 #include <span>
 #include <system_error>
+#if defined(_WIN32)
+#include <windows.h>
+#endif
 
 namespace {
 class ScopedFileRemover {
@@ -32,6 +35,10 @@ private:
 } // namespace
 
 int main(int argc, char *argv[]) {
+#if defined(_WIN32)
+    SetConsoleOutputCP(CP_UTF8);
+    SetConsoleCP(CP_UTF8);
+#endif
     Config config;
     try {
         ScanCommandFlagsRes scanResult =
