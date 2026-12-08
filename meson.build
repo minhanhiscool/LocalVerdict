@@ -65,9 +65,16 @@ grader_lib = static_library(
     override_options: sanitize_opts,
 )
 
+exe_files = ['src/main.cpp']
+
+if host_machine.system() == 'windows'
+    windows = import('windows')
+    exe_files += windows.compile_resources('src/win/resource.rc', depend_files: 'src/win/app.manifest')
+endif
+
 executable(
     'localverdict',
-    'src/main.cpp',
+    exe_files,
     include_directories: src_inc,
     dependencies: base_deps,
     override_options: sanitize_opts,
