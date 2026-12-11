@@ -1,1 +1,7 @@
-src_files = files('compile.cpp', 'display.cpp', 'judge.cpp', 'parseConfig.cpp')
+src_files = files(
+    'judge/judge.cpp',
+    'judge/tokenize.cpp',
+    'compile.cpp',
+    'display.cpp',
+    'parseConfig.cpp',
+)
