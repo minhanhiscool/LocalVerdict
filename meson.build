@@ -26,11 +26,14 @@ opts.add_cmake_defines(
 reproc_proj = cmake.subproject('reproc', options: opts)
 reproc_dep = reproc_proj.dependency('reproc++')
 
-spinnercpp = declare_dependency(
-    include_directories: include_directories('third_party/spinnercpp'),
-)
+spinnercpp = subproject('spinnercpp')
+spinnercpp_dep = spinnercpp.get_variable('spinnercpp_dep')
+
 json = dependency('nlohmann_json', required: true)
-catch2 = dependency('catch2-with-main', required: true)
+
+if get_option('tests') == true
+    catch2 = dependency('catch2-with-main', required: true)
+endif
 
 subdir('src')
 subdir('tests')
@@ -44,7 +47,7 @@ if get_option('buildtype') == 'debugoptimized'
     endif
 endif
 
-base_deps = [reproc_dep, json, spinnercpp]
+base_deps = [reproc_dep, json, spinnercpp_dep]
 if host_machine.system() == 'windows'
     cpp = meson.get_compiler('cpp')
 
