@@ -1,5 +1,5 @@
 #include "display.h"
-#include "judge.h"
+#include "judge/judge.h"
 #include "parseConfig.h"
 #include <array>
 #include <catch2/catch_test_macros.hpp>

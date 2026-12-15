@@ -1,6 +1,6 @@
 #include "display.h"
-#include "judge.h"
-#include "parseConfig.h"
+#include "src/judge/judge.h"
+#include "src/parseConfig.h"
 #include <array>
 #include <cmath>
 #include <filesystem>

@@ -1,5 +1,5 @@
 #include "compile.h"
-#include "judge.h"
+#include "judge/judge.h"
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
@@ -88,6 +88,29 @@ TEST_CASE("judge - Accepted (AC) and whitespace trimming", "[judge]") {
                           "    std::cout << \"hello world   \\n\\n\\n\";\n"
                           "    return 0;\n"
                           "}\n");
+
+        auto res = judge(config, binary);
+        REQUIRE(res.verdict == Verdict::AC);
+        REQUIRE(res.subresults.size() == 1);
+        REQUIRE(res.subresults[0].verdict == Verdict::AC);
+
+        std::error_code ec;
+        fs::remove(binary, ec);
+    }
+
+    SECTION("Token-based whitespace and CRLF normalization AC") {
+        {
+            std::ofstream out(outPath, std::ios::binary);
+            out << "1\t2\r\n3\r\n";
+        }
+
+        auto binary = compileHelper(
+            tempDir, "sol_tokens.cpp",
+            "#include <iostream>\n"
+            "int main() {\n"
+            "    std::cout << \"  1   2\\n3  \\n\";\n"
+            "    return 0;\n"
+            "}\n");
 
         auto res = judge(config, binary);
         REQUIRE(res.verdict == Verdict::AC);

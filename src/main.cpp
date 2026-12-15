@@ -1,7 +1,7 @@
-#include "compile.h"
-#include "display.h"
-#include "judge.h"
-#include "parseConfig.h"
+#include "src/compile.h"
+#include "src/display.h"
+#include "src/judge/judge.h"
+#include "src/parseConfig.h"
 #include <cstdlib>
 #include <exception>
 #include <filesystem>

@@ -1,8 +1,10 @@
 #include "judge.h"
-#include "parseConfig.h"
 #include "reproc++/drain.hpp"
 #include "reproc++/reproc.hpp"
 #include "spinnercpp.h"
+#include "src/judge/checkers/exact.h"
+#include "src/judge/tokenize.h"
+#include "src/parseConfig.h"
 #include <algorithm>
 #include <cctype>
 #include <chrono>
@@ -233,35 +235,6 @@ Results execute(const Config &config, const std::filesystem::path &input,
     }
     return result;
 }
-std::string normalizeOutput(std::string_view s) {
-    std::vector<std::string> lines;
-    std::size_t start = 0;
-    while (start < s.size()) {
-        auto end = s.find('\n', start);
-        std::string_view line = (end == std::string_view::npos)
-                                    ? s.substr(start)
-                                    : s.substr(start, end - start);
-
-        while (!line.empty() && (line.back() == ' ' || line.back() == '\t' ||
-                                 line.back() == '\r')) {
-            line.remove_suffix(1);
-        }
-        lines.emplace_back(line);
-        if (end == std::string_view::npos) {
-            break;
-        }
-        start = end + 1;
-    }
-
-    while (!lines.empty() && lines.back().empty()) {
-        lines.pop_back();
-    }
-
-    auto joined = lines | std::views::join_with('\n');
-
-    std::string result(joined.begin(), joined.end());
-    return result;
-}
 
 std::string readFileContent(const std::filesystem::path &p) {
     std::ifstream file(p);
@@ -336,9 +309,12 @@ Results evaluateTestcase(const Config &config,
                          const std::filesystem::path &binary) {
     Results res = execute(config, input, binary);
     if (res.verdict == Verdict::None) {
-        std::string expected = readFileContent(output);
-        std::string actual = res.output.value_or("");
-        if (normalizeOutput(actual) == normalizeOutput(expected)) {
+        std::string expectedContent = readFileContent(output);
+        std::string_view actualContent =
+            res.output ? std::string_view(*res.output) : std::string_view{};
+        Tokenize expected(expectedContent);
+        Tokenize actual(actualContent);
+        if (exactCheck::checkAll(expected, actual)) {
             res.verdict = Verdict::AC;
         } else {
             res.verdict = Verdict::WA;
